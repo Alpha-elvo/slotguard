@@ -1,0 +1,47 @@
+* { box-sizing: border-box; }
+body {
+  font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 3rem;
+  color: #1a1a1a;
+  background: #fafafa;
+}
+header { margin-bottom: 1.5rem; }
+h1 { margin-bottom: 0.15rem; }
+.subtitle { color: #555; font-size: 0.95rem; }
+section {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+h2 { margin-top: 0; font-size: 1.1rem; }
+table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+tr.selected { background: #eef6ff; }
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+button:disabled { background: #aaa; cursor: not-allowed; }
+button.secondary { background: #6b7280; }
+button.danger { background: #dc2626; }
+form label, .lookup label { display: block; margin: 0.5rem 0 0.25rem; font-size: 0.85rem; color: #333; }
+input[type=text], input[type=number] {
+  width: 100%; padding: 0.4rem 0.5rem; border: 1px solid #ccc; border-radius: 5px; font-size: 0.9rem;
+}
+.result-box { margin-top: 0.75rem; padding: 0.6rem 0.75rem; border-radius: 6px; font-size: 0.9rem; }
+.result-success { background: #dcfce7; border: 1px solid #16a34a; }
+.result-conflict { background: #fee2e2; border: 1px solid #dc2626; }
+.result-error { background: #fef3c7; border: 1px solid #d97706; }
+.small { font-size: 0.8rem; color: #666; }
+.lookup { margin-top: 0.75rem; display: flex; gap: 0.5rem; align-items: flex-end; }
+.lookup label { flex: 1; margin: 0; }
+#race-result table { margin-top: 0.75rem; }

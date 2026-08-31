@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SlotGuard — Concurrency-Safe Booking Demo</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>SlotGuard</h1>
+    <p class="subtitle">Concurrency-safe slot booking — demo UI. The invariant this proves: at most one confirmed booking per slot, even under simultaneous requests.</p>
+  </header>
+
+  <main>
+    <section id="slots-section">
+      <h2>1. Available Slots</h2>
+      <button id="refresh-slots-btn">Refresh</button>
+      <table id="slots-table">
+        <thead>
+          <tr><th>ID</th><th>Service</th><th>Start</th><th>Status</th><th>Version</th><th></th></tr>
+        </thead>
+        <tbody id="slots-tbody"></tbody>
+      </table>
+    </section>
+
+    <section id="booking-section">
+      <h2>2. Book Selected Slot</h2>
+      <p id="selected-slot-label">No slot selected.</p>
+      <form id="booking-form">
+        <label>Customer name <input type="text" id="customer-name" required></label>
+        <label>Contact <input type="text" id="contact" required></label>
+        <button type="submit" id="book-btn" disabled>Attempt Booking</button>
+      </form>
+      <div id="booking-result"></div>
+    </section>
+
+    <section id="bookings-section">
+      <h2>3. My Bookings (this session)</h2>
+      <table id="bookings-table">
+        <thead>
+          <tr><th>Booking ID</th><th>Slot</th><th>Customer</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody id="bookings-tbody"></tbody>
+      </table>
+      <div class="lookup">
+        <label>Look up booking by ID <input type="number" id="lookup-id"></label>
+        <button id="lookup-btn">Look Up</button>
+      </div>
+    </section>
+
+    <section id="race-section">
+      <h2>4. Race Demonstration</h2>
+      <p>Fires several booking requests at the <strong>same selected slot</strong> at the same instant, from separate concurrent browser requests, to demonstrate that exactly one succeeds.</p>
+      <label>Number of simultaneous attempts
+        <input type="number" id="race-count" value="8" min="2" max="30">
+      </label>
+      <button id="race-btn" disabled>Fire Simultaneous Booking Attempts</button>
+      <div id="race-result"></div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
