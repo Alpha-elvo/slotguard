@@ -12,6 +12,7 @@ import os
 import shutil
 import sqlite3
 import tempfile
+import time
 import threading
 import unittest
 
@@ -23,6 +24,7 @@ class BookingInvariantTests(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.mkdtemp()
         self.db_path = os.path.join(self.tmpdir, "test.db")
+        self.preserve_tmpdir = False
         schema_path = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "schema.sql"
         )
@@ -40,7 +42,10 @@ class BookingInvariantTests(unittest.TestCase):
 
     def tearDown(self):
         self.setup_conn.close()
-        shutil.rmtree(self.tmpdir, ignore_errors=True)
+        if not self.preserve_tmpdir:
+            shutil.rmtree(self.tmpdir, ignore_errors=True)
+        else:
+            print(f"  [cleanup] preserving database directory: {self.tmpdir}")
 
     def _fresh_conn(self):
         """A new connection, as a separate 'request' would get."""
@@ -109,29 +114,79 @@ class BookingInvariantTests(unittest.TestCase):
     def test_3_simultaneous_booking_attempts(self):
         NUM_THREADS = 10
         results = [None] * NUM_THREADS
+        start_barrier = threading.Barrier(NUM_THREADS)
 
         def worker(i):
-            conn = self._fresh_conn()
+            conn = None
             try:
-                r = booking.create_booking(conn, self.slot_id, f"Customer{i}", f"c{i}@example.com")
-                results[i] = ("ok", r)
-            except booking.ConflictError as e:
-                results[i] = ("conflict", str(e))
-            finally:
-                conn.close()
+                conn = self._fresh_conn()
 
-        threads = [threading.Thread(target=worker, args=(i,)) for i in range(NUM_THREADS)]
-        for t in threads:
-            t.start()
-        for t in threads:
-            t.join()
+                # Nobody attempts a booking until all workers are ready.
+                start_barrier.wait(timeout=5)
+
+                result = booking.create_booking(
+                    conn,
+                    self.slot_id,
+                    f"Customer{i}",
+                    f"c{i}@example.com",
+                )
+                results[i] = ("ok", result)
+
+            except booking.ConflictError as exc:
+                results[i] = ("conflict", str(exc))
+
+            except Exception as exc:
+                results[i] = (
+                    "error",
+                    f"{type(exc).__name__}: {exc}",
+                )
+
+            finally:
+                if conn is not None:
+                    conn.close()
+
+        threads = [
+            threading.Thread(target=worker, args=(i,))
+            for i in range(NUM_THREADS)
+        ]
+
+        for thread in threads:
+            thread.daemon = True
+            thread.start()
+
+        deadline = time.monotonic() + 12
+
+        for thread in threads:
+            remaining = max(0, deadline - time.monotonic())
+            thread.join(timeout=remaining)
+
+        alive = [i for i, thread in enumerate(threads) if thread.is_alive()]
+        if alive:
+            self.preserve_tmpdir = True
+
+        self.assertFalse(
+            alive,
+            f"workers did not finish before timeout: {alive}",
+        )
+
+        unexpected = [
+            (i, result)
+            for i, result in enumerate(results)
+            if result is None or result[0] == "error"
+        ]
+        self.assertEqual(
+            unexpected,
+            [],
+            f"unexpected worker failures: {unexpected}",
+        )
 
         successes = [r for r in results if r[0] == "ok"]
         conflicts = [r for r in results if r[0] == "conflict"]
 
         self.assertEqual(
-            len(successes), 1,
-            f"expected exactly 1 success out of {NUM_THREADS} concurrent attempts, "
+            len(successes),
+            1,
+            f"expected exactly 1 success out of {NUM_THREADS}, "
             f"got {len(successes)}: {results}",
         )
         self.assertEqual(len(conflicts), NUM_THREADS - 1)
